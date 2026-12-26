@@ -1,4 +1,5 @@
 use super::Transport;
+use crate::sound::Region;
 
 #[test]
 fn stops_at_end() {
@@ -104,4 +105,19 @@ fn seek_out_of_bounds() {
 	let mut transport = Transport::new(5, None, false, 1, 10);
 	transport.seek_to(10, 10);
 	assert!(!transport.playing);
+}
+
+#[test]
+fn ignores_empty_loop_region() {
+	for region in [Region::from(12.0..), Region::from(3.0..3.0)] {
+		let mut transport = Transport::new(0, Some(region), false, 1, 10);
+		assert_eq!(transport.loop_region, None);
+		for _ in 0..10 {
+			transport.increment_position(10);
+		}
+		assert!(!transport.playing);
+
+		transport.set_loop_region(Some(region), 1, 10);
+		assert_eq!(transport.loop_region, None);
+	}
 }

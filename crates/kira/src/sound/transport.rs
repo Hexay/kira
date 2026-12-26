@@ -20,14 +20,7 @@ impl Transport {
 		sample_rate: u32,
 		num_frames: usize,
 	) -> Self {
-		let loop_region = loop_region.map(|loop_region| {
-			let loop_start = loop_region.start.into_samples(sample_rate);
-			let loop_end = match loop_region.end {
-				EndPosition::EndOfAudio => num_frames,
-				EndPosition::Custom(end_position) => end_position.into_samples(sample_rate),
-			};
-			(loop_start, loop_end)
-		});
+		let loop_region = loop_region_in_samples(loop_region, sample_rate, num_frames);
 		Self {
 			position: if reverse {
 				num_frames - 1 - start_position
@@ -45,14 +38,7 @@ impl Transport {
 		sample_rate: u32,
 		num_frames: usize,
 	) {
-		self.loop_region = loop_region.map(|loop_region| {
-			let loop_start = loop_region.start.into_samples(sample_rate);
-			let loop_end = match loop_region.end {
-				EndPosition::EndOfAudio => num_frames,
-				EndPosition::Custom(end_position) => end_position.into_samples(sample_rate),
-			};
-			(loop_start, loop_end)
-		});
+		self.loop_region = loop_region_in_samples(loop_region, sample_rate, num_frames);
 	}
 
 	pub fn increment_position(&mut self, num_frames: usize) {
@@ -103,4 +89,19 @@ impl Transport {
 			self.playing = false;
 		}
 	}
+}
+
+/// Returns `None` for a region without any samples, since it can't be looped.
+fn loop_region_in_samples(
+	loop_region: Option<Region>,
+	sample_rate: u32,
+	num_frames: usize,
+) -> Option<(usize, usize)> {
+	let loop_region = loop_region?;
+	let loop_start = loop_region.start.into_samples(sample_rate);
+	let loop_end = match loop_region.end {
+		EndPosition::EndOfAudio => num_frames,
+		EndPosition::Custom(end_position) => end_position.into_samples(sample_rate),
+	};
+	(loop_start < loop_end).then_some((loop_start, loop_end))
 }
