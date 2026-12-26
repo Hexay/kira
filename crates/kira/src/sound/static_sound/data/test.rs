@@ -62,3 +62,20 @@ fn slice() {
 	}
 	assert!(static_sound.frame_at_index(3).is_none());
 }
+
+#[test]
+fn slice_past_the_end() {
+	let static_sound = StaticSoundData {
+		sample_rate: 1,
+		frames: (0..10).map(|i| Frame::from_mono(i as f32)).collect(),
+		settings: Default::default(),
+		slice: None,
+	};
+
+	let sliced = static_sound.slice(8.0..12.0);
+	assert_eq!(sliced.num_frames(), 2);
+	assert_eq!(sliced.frame_at_index(1), Some(Frame::from_mono(9.0)));
+	assert!(sliced.frame_at_index(2).is_none());
+
+	assert_eq!(static_sound.slice(11.0..12.0).num_frames(), 0);
+}
