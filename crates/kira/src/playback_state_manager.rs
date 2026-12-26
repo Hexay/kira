@@ -41,8 +41,13 @@ impl PlaybackStateManager {
 	}
 
 	pub fn pause(&mut self, fade_out_tween: Tween) {
-		if let State::Stopped = &self.state {
-			return;
+		match &self.state {
+			State::Stopped | State::Paused => return,
+			State::WaitingToResume { .. } => {
+				self.state = State::Paused;
+				return;
+			}
+			_ => {}
 		}
 		self.state = State::Pausing;
 		self.volume_fade

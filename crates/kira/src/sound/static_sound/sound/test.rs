@@ -839,3 +839,46 @@ fn reverse() {
 		);
 	}
 }
+
+/// Tests that pausing a sound that's already paused or waiting to
+/// resume doesn't play it silently for the duration of the fade-out.
+#[test]
+fn pausing_while_paused_keeps_position() {
+	let data = StaticSoundData {
+		sample_rate: 1,
+		frames: Arc::new([Frame::from_mono(1.0); 100]),
+		settings: StaticSoundSettings::new(),
+		slice: None,
+	};
+	let (mut sound, mut handle) = data.split();
+	let info = MockInfoBuilder::new().build();
+	let tween = Tween {
+		duration: Duration::from_secs(4),
+		..Default::default()
+	};
+
+	handle.pause(tween);
+	sound.on_start_processing();
+	for _ in 0..5 {
+		sound.process_one(1.0, &info);
+	}
+	sound.on_start_processing();
+	assert_eq!(handle.state(), PlaybackState::Paused);
+	let position = handle.position();
+
+	for resume_first in [false, true] {
+		if resume_first {
+			handle.resume_at(StartTime::Delayed(Duration::from_secs(10)), tween);
+			sound.on_start_processing();
+			sound.process_one(1.0, &info);
+		}
+		handle.pause(tween);
+		for _ in 0..5 {
+			sound.on_start_processing();
+			sound.process_one(1.0, &info);
+		}
+		sound.on_start_processing();
+		assert_eq!(handle.state(), PlaybackState::Paused);
+		assert_eq!(handle.position(), position);
+	}
+}
